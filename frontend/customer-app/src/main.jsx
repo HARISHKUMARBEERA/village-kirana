@@ -1,0 +1,11 @@
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+const API = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+function App() {
+  const [mode, setMode] = useState('login'); const [form, setForm] = useState({name:'', email:'', password:''}); const [message, setMessage] = useState(''); const [user, setUser] = useState(null);
+  async function submit(e) { e.preventDefault(); setMessage(''); try { const r=await fetch(`${API}/auth/${mode}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)}); const data=await r.json(); if(!r.ok) throw Error(data.detail||'Request failed'); localStorage.setItem('vk_token',data.access_token); const me=await fetch(`${API}/auth/me`,{headers:{Authorization:`Bearer ${data.access_token}`}}); setUser(await me.json()); setMessage('Signed in successfully.'); } catch(err) { setMessage(err.message); } }
+  return <main className="auth-page"><div className="auth-brand">🌿 <b>Village<br/>Kirana</b></div><section className="auth-card"><p className="eyebrow">WELCOME TO VILLAGE KIRANA</p><h1>{user ? `Welcome, ${user.name}` : mode==='login'?'Welcome back':'Create your account'}</h1>{user ? <><p>You are signed in as {user.email}.</p><button className="primary" onClick={()=>{localStorage.removeItem('vk_token');setUser(null)}}>Sign out</button></> : <form onSubmit={submit}>{mode==='register'&&<input placeholder="Your name" required value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/>}<input type="email" placeholder="Email address" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/><input type="password" placeholder="Password (8+ characters)" minLength="8" required value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>{message&&<p className="message">{message}</p>}<button className="primary full">{mode==='login'?'Login':'Register'}</button><p className="switch">{mode==='login'?'New here?':'Already registered?'} <button type="button" onClick={()=>{setMode(mode==='login'?'register':'login');setMessage('')}}>{mode==='login'?'Create an account':'Login instead'}</button></p></form>}</section></main>;
+}
+createRoot(document.getElementById('root')).render(<App />);
