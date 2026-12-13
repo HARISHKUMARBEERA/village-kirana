@@ -39,6 +39,13 @@ class UserResponse(BaseModel):
     created_at: datetime
 
 
+async def require_admin(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> UserResponse:
+    user = await current_user(credentials)
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Administrator access required")
+    return user
+
+
 @router.get("/me", response_model=UserResponse)
 async def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)) -> UserResponse:
     error = HTTPException(status_code=401, detail="Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
