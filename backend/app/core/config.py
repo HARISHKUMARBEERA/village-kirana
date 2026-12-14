@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     backend_cors_origins: str = "http://localhost:5173"
     admin_email: str = ""
     admin_password: str = ""
+    delivery_email: str = ""
+    delivery_password: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
 
