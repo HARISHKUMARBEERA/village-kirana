@@ -49,6 +49,11 @@ async def create_product(payload: ProductInput) -> ProductResponse:
     if not await database.categories.find_one({"_id": ObjectId(payload.category_id), "active": True}): raise HTTPException(400, "Active category not found")
     now = datetime.now(timezone.utc); doc = {**payload.model_dump(), "category_id": ObjectId(payload.category_id), "created_at": now, "updated_at": now}
     result = await database.products.insert_one(doc); doc["_id"] = result.inserted_id
+    await database.inventory.update_one(
+        {"product_id": result.inserted_id},
+        {"$setOnInsert": {"product_id": result.inserted_id, "quantity_available": 0, "low_stock_threshold": 5, "updated_at": now}},
+        upsert=True,
+    )
     return view(doc)
 
 @router.put("/{product_id}", response_model=ProductResponse, dependencies=[Depends(require_admin)])
